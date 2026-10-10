@@ -1,24 +1,26 @@
 # Trustworthy Medical Vision Language Models
 
-## Technical literature review for the intended internship with Dr Liu Fayao
+## Technical literature review
 
-## 1 Executive assessment
+## 1. Executive assessment
 
-The most promising starting point is a narrowly defined chest radiograph task in which the system produces image-grounded findings, makes uncertainty visible, and supports clinician review before communicating results to patients. MedGemma offers a practical medical image and language foundation. The other references provide complementary ideas for inspecting internal representations, intervening on potentially harmful features, and constraining diagnostic reasoning through clinical concepts. Their combination is a research opportunity; the reviewed studies do not establish that the combined system is clinically safe.
+The promising starting point is a narrowly defined chest radiograph task in which the system generates image-grounded findings, makes uncertainty visible, and supports clinician review before communicating results to patients. In the current literature, MedGemma offers a practical medical image and language foundation. The other references provide complementary ideas for inspecting internal representations, intervening on potentially harmful features, and constraining diagnostic reasoning via valid clinical concepts. Overall, the proposed combination is a research opportunity, while the existing reviewed studies do not establish that the combined system is clinically safe.
 
-The updated first-study question is: **Can an explicit finding record and checked record-to-text generation reduce clinically meaningful unsupported chest-radiograph assertions while preserving finding sensitivity and uncertainty, at a measured local inference cost?** Section 8 integrates the 8 October proposal and the corrections from the 9 and 10 October rechecks. Sparse representation interventions and expert clinical graphs remain later research options rather than dependencies of this first experiment.
+The proposed first-study question can be defined as follows: **Can an explicit finding record and checked record-to-text generation reduce clinically meaningful unsupported chest-radiograph assertions while preserving finding sensitivity and uncertainty, at a measured local inference cost?** The current summary distinguishes three kinds of statements across the board, namely: ** (a) reported findings** which are supported by a specified paper or official model document, **(b) critical analysis** which evaluates what those findings do and do not establish, and **(c) proposed experiments**, which are recommendations for the proposed research and have not been performed.
 
-The report distinguishes three kinds of statements throughout: **reported findings**, supported by a specified paper or official model document; **critical analysis**, which evaluates what those findings do and do not establish; and **proposed experiments**, which are recommendations for the internship and have not been performed.
+At this stage, the main conclusions are as follows.
 
-The main conclusions are as follows.
+1. A named concept or a plausible explanation is considered as inadequate evidence of correctness. Hence, it is important to examine whether the concept is visible in the image, predicts the intended finding, and changes downstream output selectively when corrected.
 
-1. A named concept or a plausible explanation is insufficient evidence of correctness. Test whether the concept is visible in the image, predicts the intended finding, and changes downstream output selectively when corrected.
-2. Bias mitigation must preserve clinically justified information. Equal output rates across demographic groups are not an appropriate universal medical objective. Measure clinically relevant errors and calibration within appropriately defined groups.
-3. XpertCausal is particularly useful as a structured reasoning reference. It explicitly separates the disease-to-finding generative direction from inference of disease given findings. Its results concern a restricted classification task, not unrestricted medical report generation.
-4. MedGemma 1.5 adds useful capabilities, but its performance depends on dataset, label policy, prompt, and task. A newer version does not win every benchmark. Broad benchmark improvements do not demonstrate safe patient communication.
-5. The first study should establish a reproducible baseline and an independent clinical evaluation set before adding multiple interpretability modules. Otherwise, a complex pipeline may improve an attractive metric while introducing clinically important omissions.
+2. Bias mitigation must preserve clinically justified information. Maintaining equal output rates across demographic groups are not an appropriate universal medical objective. Measure clinically relevant errors and calibration within appropriately defined groups.
 
-## 2 References and evidence scope
+3. XpertCausal is particularly useful as a structured reasoning reference as it explicitly separates the disease-to-finding generative direction from inference of disease given findings. Its results concern a restricted classification task, and not unrestricted medical report generation.
+
+4. MedGemma 1.5 adds useful capabilities, but its performance depends on dataset, label policy, prompt, and task. A newer version does not win every benchmark. Broad benchmark improvements do not naturally demonstrate safe patient communication.
+
+5. The first proposed research study should establish a reproducible baseline and an independent clinical evaluation set before adding multiple interpretability modules. Otherwise, a complex pipeline may improve an attractive metric, but resulting in clinically important omissions.
+
+## 2. References and evidence scope
 
 | Reference | Verified identity | Main role in this review |
 |---|---|---|
@@ -29,50 +31,41 @@ The main conclusions are as follows.
 | [5–7] MedGemma 1.5 and documentation | Versioned 2026 technical report and official Google model cards | Medical VLM baseline, preprocessing, evaluation and use limitations |
 | [8–24] Proposal sources | Dataset, metric, platform, guidance and venue documentation, and the 8 October proposal | Feasibility, measurement and research-conduct constraints for Section 8 |
 
-The requested CVPR papers and exact XpertCausal version anchor the review. MedGemma was named without a version, so both the original family and the 1.5 4B model are considered. Numerical comparisons retain their source-specific task and metric definitions. MedGemma results primarily use the versioned 1.5 technical report, with material differences in the living model card identified explicitly. XpertCausal is treated as a preprint; no peer-reviewed venue is assumed from its arXiv listing.
+The associated CVPR papers and exact XpertCausal version anchor the current review. MedGemma was named without a version, hence both the original family and the 1.5 4B model are considered. Numerical comparisons retain their source-specific task and metric definitions. MedGemma results primarily use the versioned 1.5 technical report, with material differences in the living model card identified explicitly. XpertCausal can be treated as a preprint only at this stage. 
 
-This is a technical literature review and research design report. It does not report a local reproduction, a new benchmark, or a clinical validation. Source references include section and table locators wherever these materially affect interpretation. All numerical examples marked illustrative are calculations for explanation, not patient-specific estimates.
+## 3 Concepts required to interpret the references
 
-### 2.1 Recheck outcome on 9 October 2026
+### 3.1 Five objects requiring varying evidence
 
-The CB-SAE, DeBiasLens, XpertCausal and MedGemma numerical tables remain supported by the cited papers and supplements. The MedXpertQA discrepancy is retained, with its cause described as unresolved rather than assumed to be a configuration difference. The main changes concern the updated proposal: a controlled B/C comparison, a checker with explicit limits, feasible VinDr sampling, reader-based clinical endpoints, qualified training-overlap claims, and measured rather than assumed hardware benefits. Section 8 gives the corrected design and the remaining feasibility decisions.
+In sequence:
+* A vision encoder converts an image into numerical features
+* A sparse autoencoder decomposes features into a limited set of active latent components
+* A concept bottleneck predicts a human-readable intermediate representation
+* A probabilistic clinical graph constrains relationships between observations and diagnostic hypotheses
+* A language generator then communicates information, potentially adding errors of its own
 
-The original literature review, this proposed protocol and completed experimental evidence are distinct. No local reproduction or clinical validation has been added by the recheck.
+For the proposed medical application, the above stages require different tests.
 
-### 2.2 Recheck outcome on 10 October 2026
-
-The platform, model, dataset and venue facts used in Section 8 remain supported: the PGX specification and preinstalled DGX OS, GB10 compute capability, nvidia-smi memory reporting, the MedGemma model-card specifications and decoding change, the 1.5 report's held-out evaluation statement, the VinDr test-positive counts, the MIMIC-CXR-JPG split counts and the GTC deadline. The main changes are an accurate account of PhysioNet's guidance; a V5-scope primary endpoint, with global normality statements treated as out-of-scope claims; a descriptive sensitivity safeguard, because a 2-percentage-point margin is unlikely to be reachable on the planned cohorts; recognition that the official MIMIC test split is itself enriched and clustered, with at most one study per patient in a MIMIC reader subset; a consistent release rule for arm C; and a GTC submission scoped to measurements that can be completed by the deadline. Section 8 also adds a local protocol replication check, cache isolation between arms and unified-memory measurement guidance. Cross-references and labels in Sections 3, 7, 9, 10 and 12 have also been corrected.
-
-As before, no local reproduction or clinical validation has been added.
-
-## 3 Concepts needed to interpret the references
-
-### 3.1 Five objects that require different evidence
-
-These references address different objects. A vision encoder turns an image into numerical features. A sparse autoencoder decomposes features into a limited set of active latent components. A concept bottleneck predicts a human-readable intermediate representation. A probabilistic clinical graph constrains relationships between observations and diagnostic hypotheses. A language generator then communicates information, potentially adding errors of its own.
-
-For the proposed medical application, these stages require different tests.
-
-| Object being evaluated | Useful question | Evidence that is insufficient on its own |
-|---|---|---|
-| Latent feature | Does activation consistently track the intended visual property? | A convincing label assigned to a few examples |
-| Clinical concept | Is the finding present, absent, or uncertain in this image? | Agreement with another model's description |
-| Reasoning pathway | Does the prediction depend on appropriate evidence? | A plausible rationale written after prediction |
-| Generated statement | Is every assertion supported and appropriately qualified? | Fluent wording or similarity to a reference report |
-| Clinical workflow | Does assistance improve decisions without unacceptable harm? | Strong retrospective benchmark averages |
+| Object being evaluated | Useful question 
+|---|---|
+| Latent feature | Does activation consistently track the intended visual property? 
+| Clinical concept | Is the finding present, absent, or uncertain in this image? 
+| Reasoning pathway | Does the prediction depend on appropriate evidence? 
+| Generated statement | Is every assertion supported and appropriately qualified? 
+| Clinical workflow | Does assistance improve decisions without unacceptable harm? 
 
 ### 3.2 Sparse reconstruction and concept bottlenecks
 
-A useful generic representation is an image feature vector h, a sparse encoding z, and a reconstruction h_hat. With a linear decoder, a common form is:
+A useful generic representation is an image feature vector h, a sparse encoding z, and a reconstruction h_hat. With a linear decoder, a common form can be defined as follows:
 
 ```text
 z = E(h)
 h_hat = D(z) = Wz + b
 ```
 
-The encoder E is trained so that only a small number of components are active while the decoder approximately reconstructs h. Sparsity does not guarantee that each component has one meaning. Correlated properties may share features, and a meaningful property may be spread across several features. DeBiasLens provides a concrete example of fitting and probing such representations [2, Section 3].
+The encoder E is trained such that only a small number of components are active while the decoder approximately reconstructs h. Sparsity does not guarantee that each component has one meaning. At the same time, correlated properties may share features, and a meaningful property may be spread across several features. For example, DeBiasLens provides a concrete example of fitting and probing such representations [2, Section 3].
 
-A concept bottleneck instead makes a proposed semantic interface explicit:
+A concept bottleneck instead makes a proposed semantic interface explicit as such:
 
 ```text
 image x → concept probabilities q(c | x) → task prediction
@@ -82,9 +75,7 @@ For medical use, a concept record should distinguish observation, location, late
 
 ### 3.3 Intervention is not the same as causal identification
 
-Changing a latent and observing a changed answer establishes a computational effect within the model. It does not establish that the latent represents a unique real-world cause. Similarly, updating a disease probability after a clinician corrects a concept is an evidence update. It is not automatically a causal intervention on a patient or proof of a valid counterfactual medical claim.
-
-The internship should therefore use precise language: feature association, model intervention, expert-constrained inference, and clinically validated outcome are different levels of evidence. This distinction prevents interpretability results from being promoted into unsupported safety claims.
+Modifying a latent and observing a changed answer establishes a computational effect within the model. However, it does not establish that the latent represents a unique real-world cause. Similarly, updating a disease probability after a clinician corrects a concept is an evidence update. Overall, it is not automatically a causal intervention on a patient or proof of a valid counterfactual medical claim. Therefore, this proposed research must therefore use precise language in the contexts of (a) feature association, (b) model intervention, (c) expert-constrained inference, and (d) clinically validated outcome, which represent different levels of evidence. The distinction hence prevents interpretability results from being promoted into unsupported safety claims.
 
 ## 4 Review of concept bottleneck sparse autoencoders
 
