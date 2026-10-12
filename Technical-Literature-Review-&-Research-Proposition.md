@@ -202,52 +202,51 @@ The strongest research extension would be **clinically constrained sparse interv
 
 ### 6.1 Central contribution and scope
 
-XpertCausal models how diseases generate radiographic findings, followed by using Bayesian inference to estimate disease probabilities from image-predicted concepts. A radiologist specifies allowable disease-to-finding relationships, while learning refines their strengths. Overall, this process makes the reasoning layer compact and inspectable. It is an InceptionV3-based classification system with concept explanations, rather than a generative VLM [3, Sections 2–3].
+XpertCausal models how diseases generate radiographic findings, followed by using Bayesian inference to estimate disease probabilities from image-predicted concepts. A radiologist specifies allowable disease-to-finding relationships, while learning refines their strengths. Overall, this process makes the reasoning layer compact and inspectable, where it is essentially an InceptionV3-based classification system with concept explanations, rather than a generative VLM [3, Sections 2–3].
 
 The central distinction is between two directions. The assumed generative relationship is disease → finding, where the diagnostic inference runs in the opposite direction, namely, finding → posterior disease probability. Reversing the direction of inference does not reverse the underlying disease model.
 
 ### 6.2 Dataset and supervision
 
-The paper uses 40,083 MIMIC-CXR image-report pairs after selecting posterior-anterior images, keeping one image per study, and undersampling the majority No Relevant Finding category with One-Sided Selection. It reports an 80/10/10 training, validation, and test split. Both concepts and target labels are extracted from Findings and Impression text using radiologist-curated phrase lists and negation handling [3, Section 2, PDF pp. 2–3].
+The paper uses 40,083 MIMIC-CXR image-report pairs after selecting posterior-anterior images, keeping one image per study, and undersampling the majority "No Relevant Finding" category with One-Sided Selection. It reports an 80/10/10 training, validation, and test split. Both concepts and target labels are extracted from "Findings and Impression" text using radiologist-curated phrase lists and negation handling [3, Section 2, PDF pp. 2–3].
 
-The six targets are No Relevant Finding, Suspicious Malignancy, Pneumonia, Pleural Effusion, Cardiac Failure, and Pneumothorax. No Relevant Finding means absence of the other five targets; it is not a guarantee of a completely normal radiograph. Suspicious Malignancy is a suspicion category, not a confirmed cancer diagnosis.
+The six targets are mainly: (a) No Relevant Finding, (b) Suspicious Malignancy, (c) Pneumonia, (d) Pleural Effusion, (e) Cardiac Failure, and (f) Pneumothorax. No Relevant Finding means absence of the other five targets, and it is not a guarantee of a completely normal radiograph. Suspicious Malignancy is a suspicion category, and not a confirmed cancer diagnosis.
 
-The 11 concepts are Unremarkable, Mass, Nodular Disease, Irregular Hilum/Mediastinum, Pneumonitis, Consolidation, Opacities, Infection, Pleural Disease, Enlarged Heart, and Absent Lung Markings. These are the authors' chosen ontology, not a universal or exhaustive description of chest radiology.
+The 11 concepts are mainly: (a) Unremarkable, (b) Mass, (c) Nodular Disease, (d) Irregular Hilum/Mediastinum, (e) Pneumonitis, (f) Consolidation, (g) Opacities, (h) Infection, (i) Pleural Disease, (j) Enlarged Heart, and (k) Absent Lung Markings. Note that these are the authors' chosen ontology, and not a universal or exhaustive description of chest radiology.
 
-The expert association matrix assigns strong, weak, or absent links. For example, Consolidation has a strong link with Pneumonia; Enlarged Heart has a strong link with Cardiac Failure; and Opacities has weak links with several targets. The categories 2 and 1 encode association strength classes, not clinical probabilities [3, Table 1].
+The expert association matrix assigns strong, weak, or absent links. Considering the following examples: 
+* Consolidation has a strong link with Pneumonia 
+* Enlarged Heart has a strong link with Cardiac Failure 
+* Opacities has weak links with several targets
+
+Categories 2 and 1 encode association strength classes, and not clinical probabilities [3, Table 1].
 
 ### 6.3 Image to concept prediction
 
-All three concept-based comparators share an ImageNet-pretrained InceptionV3 concept predictor. It receives normalized 299 × 299 images and learns multi-label concepts with class-weighted binary focal loss. Reported settings include SGD, learning rate 0.0005, batch size 16, and up to 50 epochs with validation-based early stopping. The study reports use of a GTX 1060 with 6 GB memory [3, Section 3.1].
-
-Sharing the predictor makes the downstream comparison easier to interpret. Improvements are not simply due to giving one reasoning method a stronger image encoder. The downstream models receive predicted probabilities, rather than ground-truth concepts.
+All three concept-based comparators share an ImageNet-pretrained InceptionV3 concept predictor. It receives normalized 299 × 299 images and learns multi-label concepts with class-weighted binary focal loss. Reported settings include SGD, learning rate 0.0005, batch size 16, and up to 50 epochs with validation-based early stopping. The study reports use of a GTX 1060 with 6GB memory [3, Section 3.1]. Sharing the predictor makes the downstream comparison easier to interpret. However, it is worth noting that the reported improvements are not simply due to giving one reasoning method a stronger image encoder. The downstream models receive predicted probabilities, rather than ground-truth concepts.
 
 ### 6.4 Noisy OR and Bayesian inference
 
-For pathology configuration y, the probability of concept k is:
+For pathology configuration y, the probability of concept k is modelled as follows:
 
 ```text
 p_k(y) = P(c_k = 1 | y)
        = 1 − (1 − λ_k) × ∏ over active diseases j (1 − η_jk)
 ```
 
-Here η_jk is an association strength and λ_k is a leak probability for findings not explained by the modeled diseases. An expert-excluded link is constrained to zero. The formulation takes the probability that every active cause fails to produce the finding, then subtracts it from one [3, Equation 1, PDF p. 4].
+where η_jk is an association strength and λ_k is a leak probability for findings which cannot be explained by the modeled diseases. An expert-excluded link is constrained to zero. The formulation takes the probability that every active cause fails to produce the finding, then subtracts it from one [3, Equation 1, PDF p. 4].
 
-**Illustrative calculation.** With a leak of 0.05 and two active causes with strengths 0.8 and 0.4, the probability is 1 − 0.95 × 0.2 × 0.6 = 0.886. These values are invented solely to illustrate the equation.
-
-The inference stage combines the concept likelihood with a disease prior:
+The inference stage combines the concept likelihood with a disease prior as follows:
 
 ```text
 P(y | c) = P(c | y) P(y) / Σ over y′ [P(c | y′) P(y′)]
 ```
 
-The prior is estimated from training data. The small target space makes exact configuration enumeration feasible. Explanations rank supporting concepts by log-likelihood-ratio contributions [3, Equation 2 and Section 3.3].
-
-Several implementation details need confirmation: the exact likelihood for soft concept probabilities, smoothing of configuration priors, the full contribution-score formula, and enforcement of No Relevant Finding exclusivity. These details are not fully specified in the main paper. A future implementation should document them rather than assume a particular probabilistic construction is the published one.
+The prior is estimated from training data, while the small target space makes the exact configuration enumeration feasible. Explanations rank supporting concepts by log-likelihood-ratio contributions [3, Equation 2 and Section 3.3]. However, several implementation details need further confirmation. For example, the exact likelihood for soft concept probabilities, smoothing of configuration priors, the full contribution-score formula, and enforcement of No Relevant Finding exclusivity. These details are not fully specified in the main paper. A future implementation should therefore document them rather than assuming a particular probabilistic construction.
 
 ### 6.5 Comparators and reported results
 
-XpertXAI uses a decision tree over concept predictions. Causal Learned uses the same noisy-OR and Bayesian structure as XpertCausal but permits all disease-concept links to be learned. A direct InceptionV3 classifier supplies an image-to-label baseline.
+XpertXAI uses a decision tree over concept predictions. Causal Learned uses the same noisy-OR and Bayesian structure as that of XpertCausal, but permits all disease-concept links to be learned. A direct InceptionV3 classifier supplies an image-to-label baseline as follows:
 
 | Model | Macro AUROC | Macro F1 | ECE |
 |---|---:|---:|---:|
@@ -256,11 +255,11 @@ XpertXAI uses a decision tree over concept predictions. Causal Learned uses the 
 | XpertXAI | 0.7361 | 0.6802 | 0.0249 |
 | Direct InceptionV3 | 0.6833 | 0.6120 | 0.0377 |
 
-Source: [3, Table 2, PDF p. 5]. Higher AUROC and F1 are better; lower expected calibration error is better. Against XpertXAI, the absolute improvements are 0.0607 AUROC and 0.0307 F1, with ECE lower by 0.0170. Against Causal Learned, AUROC improves by 0.0337. These are calculations from the table, not significance claims. Confidence intervals and repeated-run variation are not supplied with these results.
+Source: [3, Table 2, PDF p. 5]. Higher AUROC and F1 are better, while lower expected calibration error is better. Comparing against XpertXAI, the absolute improvements are 0.0607 AUROC and 0.0307 F1, with ECE lower by 0.0170. When compared against that of Causal Learned, AUROC improves by 0.0337. These are calculations extracted from the actual table in the paper, and not significance claims. Confidence intervals and repeated-run variation are also not supplied with these results.
 
-The shared concept predictor has macro AUROC 0.8012 and accuracy 0.8139. Its weaker concepts include Consolidation, with AUROC 0.7246, and Irregular Hilum/Mediastinum, with AUROC 0.7300. The latter nevertheless has accuracy 0.9012, illustrating why accuracy alone can be misleading for imbalanced findings [3, Table 3, PDF p. 6].
+The shared concept predictor has macro AUROC 0.8012 and accuracy 0.8139. Its weaker concepts include Consolidation, with AUROC 0.7246, and Irregular Hilum/Mediastinum, with AUROC 0.7300. The latter nevertheless has accuracy 0.9012, hence underlining why accuracy alone can be misleading for imbalanced findings [3, Table 3, PDF p. 6].
 
-The explanation evaluation measures the mean fraction of report-derived ground-truth concepts captured by the top-K explanation concepts. XpertCausal performs best at the lower K values; the unconstrained causal method slightly exceeds it at K = 5. Exact plotted values are not tabulated, so they are not estimated here [3, Figure 3].
+The explanation evaluation measures the mean fraction of report-derived ground-truth concepts which are captured by the top-K explanation concepts. XpertCausal performs best at the lower K values, while the unconstrained causal method slightly exceeds it at K = 5. Exact plotted values are not tabulated, thus they are not estimated here [3, Figure 3].
 
 The graph comparison reports the following mean weights.
 
@@ -273,9 +272,9 @@ Source: [3, Table 4, PDF p. 6]. The unconstrained model also learns links from p
 
 ### 6.6 Strengths and limits of the evidence
 
-The strongest design feature is the matched comparison between expert-constrained and unconstrained probabilistic reasoning over the same predicted concepts. Evaluation also goes beyond label accuracy to include calibration and explanatory agreement. The resulting model is small enough to make a first reproduction approachable.
+The strongest design feature is the matched comparison between expert-constrained and unconstrained probabilistic reasoning over the same predicted concepts. Evaluation also goes beyond label accuracy to include calibration and explanatory agreement. The resulting model is adeqeuately small to make a first reproduction approachable.
 
-The authors acknowledge a limited ontology, reliance on one radiologist for concepts and graph design, a need for external validation, and a need for formal clinician evaluation [3, Section 5]. Additional critical issues matter for the internship.
+The authors acknowledge a limited ontology, reliance on one radiologist for concepts and graph design, a need for external validation, and a need for formal clinician evaluation [3, Section 5]. The following critical issues are also important for consideration. 
 
 **Patient separation.** One image per study does not guarantee patient-disjoint splits because one patient may have multiple studies. Verify patient identifiers in the actual split before interpreting generalization.
 
@@ -291,15 +290,18 @@ The authors acknowledge a limited ontology, reliance on one radiologist for conc
 
 ### 6.7 Proposed role in a medical VLM
 
-A defensible adaptation would use a medical visual model to estimate concepts, pass them through an explicit clinical reasoning component, and allow the language model to verbalize only supported observations and qualified hypotheses. This would introduce a new interface between visual evidence and language generation; it has not been demonstrated by XpertCausal.
+A defensible adaptation is to use a medical visual model to estimate concepts, pass them through an explicit clinical reasoning component, and allow the language model to verbalize only supported observations and qualified hypotheses. This would introduce a new interface between visual evidence and language generation that has not been demonstrated by XpertCausal before. Additionally, the following components can be of interest:
 
-Compare oracle concepts, predicted concepts, learned graphs, expert graphs, and no-graph baselines separately. Simulate both correct and mistaken clinician edits. Measure whether a correction propagates appropriately without introducing new unsupported claims. Preserve an “unexplained or out of scope” route so that a closed concept vocabulary does not force every image into one of the modeled diagnoses.
+* Compare oracle concepts, predicted concepts, learned graphs, expert graphs, and no-graph baselines separately
+* Simulate both correct and mistaken clinician edits
+* Measure whether a correction propagates appropriately without introducing new unsupported claims
+* Preserve an “unexplained or out of scope” route such that a closed concept vocabulary does not force every image into one of the modeled diagnoses
 
 ## 7 Review of MedGemma
 
 ### 7.1 Family and version distinctions
 
-MedGemma is a family of medical adaptations of Gemma 3. The original report mainly studies a 4B multimodal model and a 27B text-only model, with preliminary multimodal 27B work in its appendix. MedGemma 1.5 updates the 4B multimodal model; it is not the name of a new 27B model. The current official documentation also distinguishes MedGemma 1 variants from 1.5 [4, Sections 2–3 and Appendix F; 6–7].
+MedGemma is a family of medical adaptations of Gemma 3. The original report mainly studies a 4B multimodal model and a 27B text-only model, with preliminary multimodal 27B work in its appendix. MedGemma 1.5 updates the 4B multimodal model, while it is not the name of a new 27B model. The existing official documentation also distinguishes MedGemma 1 variants from 1.5 [4, Sections 2–3 and Appendix F; 6–7].
 
 MedSigLIP is a medical image-text encoder rather than a text-generating assistant. It is a useful comparator when the task is classification, retrieval, or prediction of clinical concepts. A generative VLM is most justified when the research question includes language output [4, Section 6; 6].
 
@@ -310,15 +312,15 @@ MedSigLIP is a medical image-text encoder rather than a text-generating assistan
 | MedGemma 1 27B multimodal | Larger medical VLM | Optional capacity comparison |
 | MedSigLIP | Medical visual and text embeddings | Simpler concept and classification baseline |
 
-The table's initial uses are recommendations, not performance guarantees.
+The above table's initial uses are simply recommendations, and not performance guarantees.
 
 ### 7.2 Architecture and original training
 
-MedGemma follows Gemma 3 with a medically adapted SigLIP-derived vision encoder and a language decoder. The original report describes a roughly 400M-parameter visual encoder, 896 × 896 RGB inputs, and interleaved image/text processing. The model card specifies 256 visual tokens per image, a 128K context capacity, and up to 8,192 output tokens. The separately released MedSigLIP uses 448 × 448 inputs; that resolution should not be substituted silently into a MedGemma preprocessing pipeline [4, Section 2.2; 6].
+MedGemma follows Gemma 3 with a medically adapted SigLIP-derived vision encoder and a language decoder. The original report describes a roughly 400M-parameter visual encoder, 896 × 896 RGB inputs, and interleaved image/text processing. The model card specifies 256 visual tokens per image, a 128K context capacity, and up to 8,192 output tokens. The separately released MedSigLIP uses 448 × 448 inputs, but that resolution should not be substituted silently into a MedGemma preprocessing pipeline [4, Section 2.2; 6].
 
-The original training sequence has three main stages. First, the vision encoder is adapted with more than 33 million medical image-text pairs, heavily dominated by pathology patches. Medical examples have a 2% mixture weight alongside the original SigLIP data; raw dataset size and training mixture weight are different quantities. Second, multimodal continued pretraining uses medical image data at 10% mixture weight and replays general data. Third, post-training adds medical-text distillation and medical multimodal reinforcement learning [4, Section 2].
+The original training sequence has three main stages. First, the vision encoder is adapted with more than 33 million medical image-text pairs, heavily dominated by pathology patches. Medical examples have a 2% mixture weight alongside the original SigLIP data, while the raw dataset size and training mixture weight are different quantities. Second, multimodal continued pretraining uses medical image data at 10% mixture weight and replays general data. Third, post-training adds medical-text distillation and medical multimodal reinforcement learning [4, Section 2].
 
-Original CT and MRI training used selected two-dimensional slices, rather than full volumetric studies. Some slices were selected for abnormalities referenced in reports. Performance on such inputs should not be assumed to represent searching an unselected three-dimensional clinical examination [4, Section 2 and Table 1].
+Original CT and MRI training adopted selected two-dimensional slices, rather than full volumetric studies. Some slices were selected for abnormalities which are referenced in the reports. Hence, the performance on such inputs should not be assumed to represent the search on an unselected three-dimensional clinical examination [4, Section 2 and Table 1].
 
 ### 7.3 Original benchmark evidence
 
@@ -332,21 +334,21 @@ Original CT and MRI training used selected two-dimensional slices, rather than f
 | SLAKE | 40.2 | 72.3 | Token F1 |
 | VQA-RAD | 33.6 | 49.9 | Token F1 |
 
-Source: [4, Tables 3, 7 and 9]. Scores are on a 0–100 scale. The revised VQA-RAD split addresses image overlap between dataset training and test sets; it does not establish absence of foundation-model pretraining contamination. Each row compares models on the same reported protocol; rows should not be treated as one common scale of clinical competence.
+Source: [4, Tables 3, 7 and 9]. Scores are on a 0–100 scale. The revised VQA-RAD split addresses image overlap between dataset training and test sets, and it does not establish absence of foundation-model pretraining contamination. Each row compares models on the same reported protocol and th rows should not be treated as one common scale of clinical competence.
 
 The two MIMIC scores are particularly instructive. The adjudicated test uses radiologist-reviewed labels and excludes missing or uncertain labels. The MAIRA-style evaluation uses different cases and treats missing or uncertain labels as negative. The gap therefore cannot be described simply as random model instability or an unexplained site effect [4, Section 3.3; 5, Section 3.1].
 
-Task adaptation can produce large gains. The original report gives pneumothorax F1 of 59.7 before adaptation and 71.5 after it, and histopathology patch weighted F1 of 32.8 and 94.5 respectively. These are task-specific fine-tuned results, not performance of an unchanged foundation model [4, Table 13].
+Task adaptation can generate large gains. The original report gives pneumothorax F1 of 59.7 before adaptation and 71.5 after it, and histopathology patch weighted F1 of 32.8 and 94.5 respectively. These are task-specific fine-tuned results, and do not represent performance of an unchanged foundation model [4, Table 13].
 
-For chest report generation, the report separately gives RadGraph F1 29.5 for the pretrained 4B checkpoint and 30.3 for task-specific adaptation of the instruction-tuned 4B checkpoint. These are not one uninterrupted before-and-after sequence. A human review used 306 cases and one cardiothoracic radiologist who was not blinded to report origin. Its favorable retrospective ratings do not establish prospective patient benefit or a blinded multiclinician outcome [4, Sections 3.5 and 5.1 and Tables 10 and 13].
+For chest report generation, the report separately gives RadGraph F1 29.5 for the pretrained 4B checkpoint and 30.3 for task-specific adaptation of the instruction-tuned 4B checkpoint. These are not one uninterrupted before-and-after sequence. A human review used 306 cases and one cardiothoracic radiologist who was not blinded to report origin. Note that its favorable retrospective ratings do not establish prospective patient benefit or a blinded multiclinician outcome [4, Sections 3.5 and 5.1 and Tables 10 and 13].
 
-### 7.4 What changes in version 1 point 5
+### 7.4 What changes in version 1.5
 
-The 1.5 report keeps the MedSigLIP encoder frozen and further trains the language decoder using additional data, domain-specific teachers, distillation, and reinforcement learning. Added data include 605,732 chest radiograph examples, 282,963 CT studies, 167,674 MRI studies, and 335,825 whole-slide image/report pairs [5, Table 1 and Section 2].
+The 1.5 report keeps the MedSigLIP encoder frozen and further trains the language decoder using additional data, domain-specific teachers, distillation, and reinforcement learning. The added/augmented data include 605,732 chest radiograph examples, 282,963 CT studies, 167,674 MRI studies, and 335,825 whole-slide image/report pairs [5, Table 1 and Section 2].
 
-Its volumetric support uses sequences of two-dimensional slices, not a new native three-dimensional visual encoder. The preprocessing limits a query to 85 axial slices, sampling equidistantly if necessary. CT intensities are mapped into three specified windows; MRI uses per-volume min-max normalization. This creates potential coverage and preprocessing failure modes that need testing for small or subtle findings [5, Section 2.3.1].
+Its volumetric support leverages sequences of two-dimensional slices, and not a new native three-dimensional visual encoder. The preprocessing limits a query to 85 axial slices, sampling equidistantly if necessary. CT intensities are mapped into three specified windows, while MRI uses per-volume min-max normalization. Consequently, this creates potential coverage and preprocessing failure modes which require testing for small or subtle findings [5, Section 2.3.1].
 
-Whole-slide processing uses tissue detection, a selected magnification, and up to 126 patches. The selected order is retained, but sampling still limits what the model can see. Whole-slide output quality therefore depends on whether diagnostically useful tissue is included [5, Section 2.3.2].
+Whole-slide processing uses tissue detection, a selected magnification, and up to 126 patches. The selected order is retained, but sampling still limits what the model can see. As such, the whole-slide output quality therefore depends on whether diagnostically useful tissue is included [5, Section 2.3.2].
 
 The expanded evaluations include paired current/prior radiographs for progression, anatomical bounding boxes, and medical document extraction. Anatomical localization should not be relabeled as lesion segmentation or proof that the generated diagnosis uses the localized region [5, Section 3.2].
 
@@ -365,29 +367,29 @@ The expanded evaluations include paired current/prior radiographs for progressio
 
 Source: [5, Tables 3–5]. Scores use a 0–100 scale. Internal CT and MRI evaluations use balanced samples per condition and include patient-history text; they are not image-only estimates of real-world positive predictive value. CT-RATE is an external-distribution evaluation and its macro F1 remains modest despite improvement.
 
-The MS-CXR-T task asks whether five cardiopulmonary conditions improve, remain stable, or worsen between paired studies. It supports a specific temporal comparison capability, not unrestricted longitudinal clinical reasoning. Likewise, an anatomical IoU of 38.0 should be interpreted as a particular box-overlap score rather than 38% diagnostic correctness.
+The MS-CXR-T task further inquires whether the five cardiopulmonary conditions improve, remain stable, or worsen between paired studies. It supports a specific temporal comparison capability, not unrestricted longitudinal clinical reasoning. Likewise, an anatomical IoU of 38.0 should be interpreted as a particular box-overlap score rather than 38% diagnostic correctness.
 
-SLAKE performance regresses, as do some other legacy tasks. The lesson is to retain version-specific baselines and select a checkpoint for the actual intended use rather than assuming the most recent model is uniformly better.
+SLAKE performance regresses, as do some other legacy tasks. Therefore, the important lesson is to retain version-specific baselines and select a checkpoint for the actual intended use, rather than assuming the most recent model is uniformly better.
 
 ### 7.6 Source discrepancies that affect interpretation
 
 | Issue | Verified evidence | Treatment in this report |
 |---|---|---|
-| MRI improvement | Abstract says 11 points; Table 4 gives 51.3 to 64.7 | Use the table-derived 13.4 percentage points |
-| Whole-slide metric | Abstract refers to macro F1; methods and Table 4 specify ROUGE-L | Use ROUGE-L and a 47.2-point increase |
-| Combined MedXpertQA | Versioned paper lists 26.4; model card lists 20.9 | Do not merge; reason for the discrepancy is unresolved |
-| Multiple-image limitation | Card retains a broad unevaluated claim; report evaluates slice sequences and paired CXRs | Use task-specific evidence; do not infer general multi-image reliability |
-| Report-generation baseline | Original pretrained score is 29.5; 1.5 comparison uses a 21.9 baseline | Preserve checkpoint and protocol distinctions |
+| MRI improvement | Abstract says 11 points & Table 4 gives 51.3 to 64.7 | Use the table-derived 13.4 percentage points |
+| Whole-slide metric | Abstract refers to macro F1 & methods and Table 4 specify ROUGE-L | Use ROUGE-L and a 47.2-point increase |
+| Combined MedXpertQA | Versioned paper lists 26.4 & model card lists 20.9 | Do not merge; reason for the discrepancy is unresolved |
+| Multiple-image limitation | Card retains a broad unevaluated claim & report evaluates slice sequences and paired CXRs | Use task-specific evidence; do not infer general multi-image reliability |
+| Report-generation baseline | Original pretrained score is 29.5 & 1.5 comparison uses a 21.9 baseline | Preserve checkpoint and protocol distinctions |
 
-Sources: [4–6]. Small additional differences exist, including CT-RATE 26.9 versus 27.0 and SLAKE 59.8 versus 59.7. A version-pinned experiment should record the exact checkpoint, processor, prompt, decoding configuration, and evaluation script rather than treating all reported numbers as interchangeable.
+Sources: [4–6]. Small additional differences exist, including CT-RATE 26.9 versus 27.0 and SLAKE 59.8 versus 59.7. A version-pinned experiment should therefore record the exact checkpoint, processor, prompt, decoding configuration, and evaluation script rather than treating all reported numbers as interchangeable.
 
 ### 7.7 Safety and research implications
 
-The official model card positions MedGemma as a development starting point requiring adaptation and validation. It describes outputs as preliminary and excludes direct use of unvalidated outputs for clinical diagnosis, management, or treatment decisions [6, Use and limitations]. This is directly relevant to the intended doctor and patient use case.
+The official model card positions MedGemma as a development starting point that requires careful adaptation and validation. It describes outputs as preliminary and excludes direct use of unvalidated outputs for clinical diagnosis, management, or treatment decisions [6, Use and limitations]. This is directly relevant to the intended doctor and patient use case, under the current AI context.
 
-Content-policy safety evaluations and clinical factual safety answer different questions. A response can avoid prohibited content while still missing a pneumothorax, reversing laterality, or converting uncertainty into reassurance. The internship should measure those clinical error categories directly.
+In addition, content-policy safety evaluations and clinical factual safety answer different questions. A response can avoid prohibited content while still missing a pneumothorax, reversing laterality, or converting uncertainty into reassurance. The proposed research should thus measure those clinical error categories directly.
 
-For an initial study, MedGemma 1.5 4B is a reasonable candidate because the project requires both medical images and language outputs. The first experiment in Section 8 deliberately uses this model alone. Retain the original 4B and a simpler MedSigLIP concept/classification baseline for the later extensions in Sections 9 and 10. A larger model can be added if the research question concerns capacity, rather than as an automatic substitute for careful evaluation.
+For an initial study, MedGemma 1.5 4B is a reasonable candidate since the proposed research project requires both medical images and language outputs. The first experiment in the below Section 8 deliberately uses this model alone, followed by retaining the original 4B and a simpler MedSigLIP concept/classification baseline for the later extensions in Sections 9 and 10. A larger model can be added if the research question concerns with capacity, rather than as an automatic substitute for careful evaluation.
 
 ## 8 Updated proposal for domain constrained chest radiograph reporting
 
@@ -518,7 +520,6 @@ NVIDIA's GTC 2027 poster deadline is **10 November 2026 at 5 p.m. Pacific Time**
 The first milestones are therefore access and cohort feasibility, the local protocol replication check, the corrected B/C implementation, independent checker validation, and a BF16 pilot. Freeze the clinical endpoints and analysis before final testing.
 
 As of 10 October 2026, about 32 days remain before the deadline and dataset access has not yet been obtained. Plan on the assumption that the reader study will not finish before submission. A defensible scoped poster would report BF16 pipeline cost for each arm, automated reference agreement on the evaluated cohort, and checker validation on development data, with the reader study described as in progress. Expand the scope only as completed measurements allow, and state the remaining work. No planned improvement should appear as an observed result.
-
 
 ## 9 Longer term research extensions
 
