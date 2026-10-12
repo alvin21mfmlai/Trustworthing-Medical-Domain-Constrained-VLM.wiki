@@ -395,7 +395,7 @@ For an initial study, MedGemma 1.5 4B is a reasonable candidate since the propos
 
 ### 8.1 Current scope and research question
 
-The 8 October 2026 proposal [23] narrows the initial project to a frozen MedGemma 1.5 4B model on a Lenovo ThinkStation PGX. The proposed contribution is a controlled evaluation of explicit finding records and checked language generation, including their latency and energy costs. It does not require training an SAE, a clinical graph, or an adapter in the first experiment. Those remain subsequent research options motivated by the literature. The MedGemma 1 4B and MedSigLIP comparisons recommended in Section 7.7 are likewise deferred.
+For the 1st research phase, the objective narrows the project to a frozen MedGemma 1.5 4B model on the author's personal Lenovo ThinkStation PGX that has built-in Blackwell GPU architecture coupled with 128GB unified memory. The proposed contribution is a controlled evaluation of explicit finding records and checked language generation, including their latency and energy costs. It does not require training an SAE, a clinical graph, or an adapter in the first experiment. Those remain subsequent research options motivated by the literature. The MedGemma 1 4B and MedSigLIP comparisons recommended in Section 7.7 are likewise deferred.
 
 **Current question:** Can a structured finding record and a checked record-to-text stage reduce clinically meaningful unsupported assertions while preserving finding sensitivity and uncertainty, at a measured local inference cost? The initial output is a restricted findings draft for expert review. Patient-facing explanations, treatment recommendations and complete autonomous radiology reporting are outside this experiment.
 
@@ -698,8 +698,6 @@ The original paper summaries and numerical tables were rechecked on 9 October 20
 **[21]** PhysioNet. Use of MIMIC Data with Large Language Models and Online Services, 24 September 2025. [Published guidance](https://physionet.org/news/post/llm-responsible-use/). [Credentialed Health Data License](https://physionet.org/about/licenses/physionet-credentialed-health-data-license-150/). Rechecked 10 October 2026. Consult the applicable signed agreement for data access and release decisions.
 
 **[22]** NVIDIA. GTC 2027 poster call. [Official deadline and criteria](https://www.nvidia.com/gtc/call-for-submissions/). Rechecked 10 October 2026: deadline 10 November 2026, 5 p.m. Pacific; proven technical outcomes, benchmarking methodology and application of NVIDIA technology evaluated; conceptual submissions not considered; one author must attend the poster reception. Submission-portal field limits remain to be checked.
-
-**[23]** Alvin Chew. Domain-Constrained CXR Reporting — Extended Abstract v2 (GTC 2027), dated 8 October 2026. User-supplied Markdown proposal. Section 8 adapts this plan with documented corrections; it does not present the source draft as validated experimental evidence.
 
 **[24]** Johnson et al. MIMIC-CXR-JPG, a large publicly available database of labeled chest radiographs. [Version 5 and Table 3](https://arxiv.org/html/1901.07042v5). Historical split counts are used for clustering context, subject to verification against current release files. Section 4 describes how the test split was selected and why its findings are enriched.
 
