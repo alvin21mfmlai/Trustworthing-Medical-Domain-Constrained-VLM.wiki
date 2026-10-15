@@ -1,6 +1,6 @@
-# EquityMedQA-SG: experiments overview
+# EquityMedQA-SG: Experiments Overview
 
-<img width="1731" height="800" alt="image" src="https://github.com/user-attachments/assets/145e576c-7814-4399-887c-960971b90127" />
+<img width="1731" height="600" alt="image" src="https://github.com/user-attachments/assets/145e576c-7814-4399-887c-960971b90127" />
 
 *Figure 1: Connection of six proposed experiments.
 A vector version is in [`figures/experiments_overview.svg`](figures/experiments_overview.svg); regenerate it with
