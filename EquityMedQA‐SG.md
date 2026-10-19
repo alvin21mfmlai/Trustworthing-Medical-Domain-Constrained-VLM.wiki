@@ -86,3 +86,6 @@ Note that text similarity should never be used as a fairness metric.
 4. **E6 audit**, followed by respective reporting.
 
 Clinical review in E1 is expected to be the real bottleneck. On compute, judging (E3–E5) is expected to consume the most time.
+
+
+[update_report_2026-10-17.md](https://github.com/user-attachments/files/33644579/update_report_2026-10-17.md)
